@@ -5,12 +5,14 @@ struct SettingsView: View {
     @Environment(\.dismiss) var dismiss
 
     @State private var openAIKey: String = KeychainService.load(key: "openai_api_key") ?? ""
+    @State private var showCursorSignIn = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Settings")
                 .font(.title2).fontWeight(.semibold)
 
+            // OpenAI
             GroupBox {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("OpenAI API Key", systemImage: "key")
@@ -24,17 +26,41 @@ struct SettingsView: View {
                 .padding(4)
             }
 
+            // Cursor
             GroupBox {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label("Claude Code hook", systemImage: hookInstalled ? "checkmark.circle.fill" : "exclamationmark.circle")
+                        Label("Cursor", systemImage: "cursorarrow.rays")
+                            .font(.subheadline).fontWeight(.medium)
+                        Text("Sign in once so the app can scrape your usage table")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Sign in to Cursor") {
+                        showCursorSignIn = true
+                    }
+                    .controlSize(.small)
+                }
+                .padding(4)
+            }
+            .sheet(isPresented: $showCursorSignIn) {
+                CursorSignInView {
+                    Task { await store.refresh() }
+                }
+            }
+
+            // Claude Code
+            GroupBox {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Claude Code hook",
+                              systemImage: hookInstalled ? "checkmark.circle.fill" : "exclamationmark.circle")
                             .font(.subheadline).fontWeight(.medium)
                             .foregroundStyle(hookInstalled ? .green : .orange)
                         Text(hookInstalled
-                             ? "Logging to ~/.claude/usage_log.jsonl"
-                             : "Run the setup command to install")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                             ? "Logging to ~/.claude/usage_log.jsonl — fires when each session ends"
+                             : "Hook script missing at ~/.claude/hooks/log_usage.py")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                 }
@@ -53,7 +79,7 @@ struct SettingsView: View {
             }
         }
         .padding(24)
-        .frame(width: 400, height: 300)
+        .frame(width: 440, height: 380)
     }
 
     private var hookInstalled: Bool {

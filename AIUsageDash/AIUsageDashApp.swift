@@ -16,6 +16,7 @@ struct AIUsageDashApp: App {
         Settings {
             SettingsView()
                 .environmentObject(store)
+                .frame(minWidth: 400, minHeight: 300)
         }
     }
 }

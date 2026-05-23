@@ -1,57 +1,103 @@
 import Foundation
 
 actor OpenAIService {
-    private let baseURL = URL(string: "https://api.openai.com/v1/organization/usage/completions")!
 
-    func fetchSummary() async -> ProviderSummary {
-        guard let apiKey = KeychainService.load(key: "openai_api_key"), !apiKey.isEmpty else {
-            return ProviderSummary(
-                provider: .openai, totalTokens: 0, totalRequests: 0,
-                costUSD: nil, lastUpdated: nil, error: "No API key — add one in Settings."
-            )
+    // Older per-day endpoint — works with standard project keys (sk-proj-...)
+    private let baseURL = "https://api.openai.com/v1/usage"
+
+    func fetchSummary(apiKey: String) async -> ProviderSummary {
+        guard !apiKey.isEmpty else {
+            return makeError(.openai, "No API key — add one in Settings.")
         }
 
-        let startOfMonth = Calendar.current.date(
-            from: Calendar.current.dateComponents([.year, .month], from: Date())
-        ) ?? Date()
-        let startTime = Int(startOfMonth.timeIntervalSince1970)
+        let calendar = Calendar.current
+        let now = Date()
+        let startOfMonth = calendar.date(
+            from: calendar.dateComponents([.year, .month], from: now)) ?? now
 
-        var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
-        components.queryItems = [
-            URLQueryItem(name: "start_time", value: String(startTime)),
-            URLQueryItem(name: "bucket_width", value: "1d"),
-            URLQueryItem(name: "limit", value: "31"),
-        ]
+        // Build list of dates from start of month → today
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
 
-        var request = URLRequest(url: components.url!)
+        var dates: [String] = []
+        var cursor = startOfMonth
+        while cursor <= now {
+            dates.append(formatter.string(from: cursor))
+            cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? now
+        }
+
+        // Fetch all days in parallel
+        var totalContext = 0
+        var totalGenerated = 0
+        var totalRequests = 0
+        var anySuccess = false
+        var lastError: String? = nil
+
+        await withTaskGroup(of: DayResult.self) { group in
+            for dateStr in dates {
+                group.addTask {
+                    await self.fetchDay(apiKey: apiKey, date: dateStr)
+                }
+            }
+            for await result in group {
+                switch result {
+                case .success(let c, let g, let r):
+                    totalContext    += c
+                    totalGenerated  += g
+                    totalRequests   += r
+                    anySuccess = true
+                case .failure(let msg):
+                    lastError = msg
+                }
+            }
+        }
+
+        if !anySuccess, let err = lastError {
+            return makeError(.openai, err)
+        }
+
+        return ProviderSummary(
+            provider: .openai,
+            totalTokens: totalContext + totalGenerated,
+            totalRequests: totalRequests,
+            costUSD: nil,
+            lastUpdated: Date(),
+            error: nil
+        )
+    }
+
+    // MARK: - Per-day fetch
+
+    private enum DayResult: Sendable {
+        case success(context: Int, generated: Int, requests: Int)
+        case failure(String)
+    }
+
+    private func fetchDay(apiKey: String, date: String) async -> DayResult {
+        guard let url = URL(string: "\(baseURL)?date=\(date)") else {
+            return .failure("Bad URL for \(date)")
+        }
+        var request = URLRequest(url: url)
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.timeoutInterval = 15
+        request.timeoutInterval = 10
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse else {
-                return makeError(.openai, "No HTTP response")
+                return .failure("No HTTP response")
             }
             guard http.statusCode == 200 else {
-                let msg = (try? JSONDecoder().decode(OpenAIErrorResponse.self, from: data))?.error.message
-                return makeError(.openai, msg ?? "HTTP \(http.statusCode)")
+                let body = String(data: data, encoding: .utf8)?
+                    .prefix(200).description ?? "no body"
+                return .failure("HTTP \(http.statusCode): \(body)")
             }
-
-            let result = try JSONDecoder().decode(OpenAIUsageResponse.self, from: data)
-            var tokens = 0
-            var requests = 0
-            for bucket in result.data {
-                for r in bucket.results {
-                    tokens += r.inputTokens + r.outputTokens
-                    requests += r.numModelRequests
-                }
-            }
-            return ProviderSummary(
-                provider: .openai, totalTokens: tokens, totalRequests: requests,
-                costUSD: nil, lastUpdated: Date(), error: nil
-            )
+            let parsed = try JSONDecoder().decode(OpenAIUsageDay.self, from: data)
+            let ctx  = parsed.data.reduce(0) { $0 + $1.nContextTokensTotal }
+            let gen  = parsed.data.reduce(0) { $0 + $1.nGeneratedTokensTotal }
+            let reqs = parsed.data.reduce(0) { $0 + $1.nRequests }
+            return .success(context: ctx, generated: gen, requests: reqs)
         } catch {
-            return makeError(.openai, error.localizedDescription)
+            return .failure(error.localizedDescription)
         }
     }
 
@@ -63,28 +109,18 @@ actor OpenAIService {
 
 // MARK: - Response models
 
-private struct OpenAIUsageResponse: Decodable {
-    let data: [Bucket]
-    let hasMore: Bool
-    enum CodingKeys: String, CodingKey { case data; case hasMore = "has_more" }
+private nonisolated struct OpenAIUsageDay: Decodable, Sendable {
+    let data: [ModelUsage]
 }
 
-private struct Bucket: Decodable {
-    let results: [Result]
-}
+private nonisolated struct ModelUsage: Decodable, Sendable {
+    let nRequests: Int
+    let nContextTokensTotal: Int
+    let nGeneratedTokensTotal: Int
 
-private struct Result: Decodable {
-    let inputTokens: Int
-    let outputTokens: Int
-    let numModelRequests: Int
     enum CodingKeys: String, CodingKey {
-        case inputTokens = "input_tokens"
-        case outputTokens = "output_tokens"
-        case numModelRequests = "num_model_requests"
+        case nRequests              = "n_requests"
+        case nContextTokensTotal    = "n_context_tokens_total"
+        case nGeneratedTokensTotal  = "n_generated_tokens_total"
     }
-}
-
-private struct OpenAIErrorResponse: Decodable {
-    struct APIError: Decodable { let message: String }
-    let error: APIError
 }

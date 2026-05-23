@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MenuBarView: View {
     @EnvironmentObject var store: UsageStore
-    @State private var showSettings = false
+    @Environment(\.openSettings) var openSettings
 
     var body: some View {
         VStack(spacing: 0) {
@@ -10,9 +10,11 @@ struct MenuBarView: View {
             Divider()
             cards
             Divider()
+            HistoryFoldoutView(history: store.history)
+            Divider()
             footer
         }
-        .frame(width: 340)
+        .frame(width: 380)
         .task { await store.refresh() }
     }
 
@@ -30,16 +32,16 @@ struct MenuBarView: View {
             if store.isRefreshing {
                 ProgressView().controlSize(.small)
             }
-            Button { showSettings = true } label: {
+            Button {
+                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
+            } label: {
                 Image(systemName: "gear").imageScale(.medium)
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .sheet(isPresented: $showSettings) {
-            SettingsView().environmentObject(store)
-        }
     }
 
     private var cards: some View {
@@ -48,7 +50,7 @@ struct MenuBarView: View {
             Divider().padding(.leading, 64)
             ProviderCard(summary: store.openai)
             Divider().padding(.leading, 64)
-            ProviderCard(summary: .placeholder(.cursor))
+            CursorCard(summary: store.cursor)
         }
     }
 
@@ -67,6 +69,13 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .foregroundStyle(.blue)
             .disabled(store.isRefreshing)
+
+            Divider().frame(height: 12)
+
+            Button("Quit") { NSApp.terminate(nil) }
+                .font(.caption)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

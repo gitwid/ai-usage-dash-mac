@@ -22,7 +22,7 @@ enum Provider: String, Codable, CaseIterable {
     }
 }
 
-struct ProviderSummary {
+struct ProviderSummary: Sendable {
     let provider: Provider
     let totalTokens: Int
     let totalRequests: Int
@@ -36,7 +36,24 @@ struct ProviderSummary {
     }
 }
 
-struct ClaudeLogEntry: Codable {
+// Cursor usage scraped from cursor.com/dashboard/usage
+struct CursorSummary: Sendable {
+    let includedTokens: Double
+    let onDemandTokens: Double
+    let lastUpdated: Date?
+    let error: String?
+
+    var totalTokens: Double { includedTokens + onDemandTokens }
+    var includedFraction: Double {
+        totalTokens > 0 ? includedTokens / totalTokens : 1.0
+    }
+
+    static let empty = CursorSummary(
+        includedTokens: 0, onDemandTokens: 0, lastUpdated: nil, error: nil)
+}
+
+// Local log entry written by the Claude Code stop hook
+nonisolated struct ClaudeLogEntry: Codable, Sendable {
     let timestamp: String
     let provider: String
     let sessionId: String?
@@ -53,4 +70,50 @@ struct ClaudeLogEntry: Codable {
         case messages
         case costUsd = "cost_usd"
     }
+}
+
+enum HistorySource: String, Codable, Sendable {
+    case claudeCode
+
+    var displayName: String {
+        switch self {
+        case .claudeCode: "Claude Code"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .claudeCode: "brain.head.profile"
+        }
+    }
+}
+
+struct ConversationRecord: Identifiable, Sendable {
+    let id: String
+    let source: HistorySource
+    let title: String
+    let summary: String
+    let snippet: String
+    let projectPath: String?
+    let launchURL: URL?
+    let messageCount: Int
+    let updatedAt: Date
+    let indexedText: String
+
+    func matches(_ query: String) -> Bool {
+        let terms = query
+            .lowercased()
+            .split(whereSeparator: \.isWhitespace)
+            .map(String.init)
+
+        guard !terms.isEmpty else { return true }
+        return terms.allSatisfy { indexedText.contains($0) }
+    }
+}
+
+struct HistoryIndex: Sendable {
+    let conversations: [ConversationRecord]
+    let error: String?
+
+    static let empty = HistoryIndex(conversations: [], error: nil)
 }
