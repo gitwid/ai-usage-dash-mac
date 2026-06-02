@@ -12,8 +12,10 @@ final class UsageStore: ObservableObject {
 
     private let claudeService  = ClaudeCodeService()
     private let openAIService  = OpenAIService()
-    private let cursorService  = CursorService()
-    private let historyService = HistoryIndexService()
+    private let cursorService         = CursorService()
+    private let cursorContextService  = CursorContextService()
+    private let historyService        = HistoryIndexService()
+    private let metricSampleStore     = MetricSampleStore()
 
     func refresh() async {
         isRefreshing = true
@@ -21,15 +23,19 @@ final class UsageStore: ObservableObject {
         // Key loaded here on @MainActor, passed into the actor
         let openAIKey = KeychainService.load(key: "openai_api_key") ?? ""
 
-        // Claude + OpenAI run concurrently on their own actors
+        // Claude, OpenAI, and Cursor context run concurrently on their own actors.
         async let c = claudeService.fetchSummary()
         async let o = openAIService.fetchSummary(apiKey: openAIKey)
-        async let h = historyService.fetchIndex()
+        async let contextSamples = cursorContextService.fetchSamples()
+
+        let persistedSamples = await metricSampleStore.appendDeduplicated(contextSamples)
+        async let h = historyService.fetchIndex(cursorSamples: persistedSamples)
+
         claude = await c
         openai = await o
         history = await h
 
-        // Cursor runs on MainActor (WKWebView requirement) — sequential is fine
+        // Cursor billing runs on MainActor (WKWebView requirement) — sequential is fine.
         cursor = await cursorService.fetchSummary()
 
         lastRefreshed = Date()

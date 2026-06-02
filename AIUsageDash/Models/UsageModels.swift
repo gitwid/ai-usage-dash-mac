@@ -74,16 +74,19 @@ nonisolated struct ClaudeLogEntry: Codable, Sendable {
 
 enum HistorySource: String, Codable, Sendable {
     case claudeCode
+    case cursor
 
     var displayName: String {
         switch self {
         case .claudeCode: "Claude Code"
+        case .cursor:     "Cursor"
         }
     }
 
     var systemImage: String {
         switch self {
         case .claudeCode: "brain.head.profile"
+        case .cursor:     "cursorarrow.rays"
         }
     }
 }

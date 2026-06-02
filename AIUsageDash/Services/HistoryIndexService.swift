@@ -4,31 +4,82 @@ actor HistoryIndexService {
     private let projectsURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".claude/projects")
 
-    func fetchIndex(limit: Int = 12) async -> HistoryIndex {
-        guard FileManager.default.fileExists(atPath: projectsURL.path) else {
-            return HistoryIndex(
-                conversations: [],
-                error: "No Claude Code project history found yet."
-            )
-        }
+    func fetchIndex(limit: Int = 12, cursorSamples: [MetricSample] = []) async -> HistoryIndex {
+        var records: [ConversationRecord] = cursorRecords(from: cursorSamples)
+        var claudeError: String?
 
-        let files = Self.transcriptFileURLs(in: projectsURL)
-        guard !files.isEmpty else {
-            return HistoryIndex(conversations: [], error: "Could not scan Claude Code history.")
-        }
-
-        var records: [ConversationRecord] = []
-        for fileURL in files {
-            if let record = parseConversation(fileURL) {
-                records.append(record)
+        if FileManager.default.fileExists(atPath: projectsURL.path) {
+            let files = Self.transcriptFileURLs(in: projectsURL)
+            if files.isEmpty {
+                claudeError = "Could not scan Claude Code history."
+            } else {
+                for fileURL in files {
+                    if let record = parseConversation(fileURL) {
+                        records.append(record)
+                    }
+                }
             }
+        } else {
+            claudeError = "No Claude Code project history found yet."
         }
 
         let sorted = records
             .sorted { $0.updatedAt > $1.updatedAt }
             .prefix(limit)
 
-        return HistoryIndex(conversations: Array(sorted), error: nil)
+        return HistoryIndex(
+            conversations: Array(sorted),
+            error: records.isEmpty ? claudeError : nil
+        )
+    }
+
+    private func cursorRecords(from samples: [MetricSample]) -> [ConversationRecord] {
+        let latestBySession = Dictionary(grouping: samples) { $0.sessionId ?? $0.id }
+            .compactMap { _, grouped in
+                grouped
+                    .filter { sample in
+                        if case .context = sample.measurement { return sample.source == .cursor }
+                        return false
+                    }
+                    .max { $0.capturedAt < $1.capturedAt }
+            }
+
+        return latestBySession.compactMap { sample in
+            guard case .context(let context) = sample.measurement else { return nil }
+            let sessionId = sample.sessionId ?? sample.id
+            let conversationTokens = context.categories
+                .first { $0.id == "conversation" }?
+                .estimatedTokens ?? 0
+            let percent = Int((context.fractionFull * 100).rounded())
+            let title = "Cursor context \(shortID(sessionId))"
+            let summary = "Context window \(percent)% full with \(context.usedTokens.formatted()) of \(context.maxTokens.formatted()) tokens used."
+            let snippet = [
+                "Conversation \(conversationTokens.formatted()) tokens",
+                sample.model.map { "Model \($0)" },
+            ]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+            let indexedText = [title, summary, snippet, sample.model ?? "", sessionId]
+                .joined(separator: " ")
+                .lowercased()
+
+            return ConversationRecord(
+                id: "cursor-\(sessionId)",
+                source: .cursor,
+                title: title,
+                summary: summary,
+                snippet: snippet,
+                projectPath: nil,
+                launchURL: nil,
+                messageCount: context.categories.count,
+                updatedAt: sample.capturedAt,
+                indexedText: indexedText
+            )
+        }
+    }
+
+    private nonisolated func shortID(_ id: String) -> String {
+        String(id.prefix(8))
     }
 
     private nonisolated static func transcriptFileURLs(in directory: URL) -> [URL] {
