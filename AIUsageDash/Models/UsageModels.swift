@@ -52,6 +52,46 @@ struct CursorSummary: Sendable {
         includedTokens: 0, onDemandTokens: 0, lastUpdated: nil, error: nil)
 }
 
+nonisolated enum CavemanInstallState: String, Codable, Sendable {
+    case active
+    case globalInstalled
+    case projectSkills
+    case missing
+
+    var displayName: String {
+        switch self {
+        case .active: "Active"
+        case .globalInstalled: "Installed"
+        case .projectSkills: "Skills only"
+        case .missing: "Missing"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .active: "bolt.fill"
+        case .globalInstalled: "bolt"
+        case .projectSkills: "shippingbox"
+        case .missing: "bolt.slash"
+        }
+    }
+}
+
+nonisolated struct CavemanStatus: Sendable {
+    let state: CavemanInstallState
+    let detail: String
+    let detectedPaths: [String]
+
+    var isActive: Bool { state == .active }
+    var isInstalled: Bool { state != .missing }
+
+    static let missing = CavemanStatus(
+        state: .missing,
+        detail: "Caveman not detected",
+        detectedPaths: []
+    )
+}
+
 // Local log entry written by the Claude Code stop hook
 nonisolated struct ClaudeLogEntry: Codable, Sendable {
     let timestamp: String
@@ -75,11 +115,13 @@ nonisolated struct ClaudeLogEntry: Codable, Sendable {
 enum HistorySource: String, Codable, Sendable {
     case claudeCode
     case cursor
+    case agentRouter
 
     var displayName: String {
         switch self {
         case .claudeCode: "Claude Code"
         case .cursor:     "Cursor"
+        case .agentRouter: "AgentRouter"
         }
     }
 
@@ -87,6 +129,7 @@ enum HistorySource: String, Codable, Sendable {
         switch self {
         case .claudeCode: "brain.head.profile"
         case .cursor:     "cursorarrow.rays"
+        case .agentRouter: "point.3.connected.trianglepath.dotted"
         }
     }
 }

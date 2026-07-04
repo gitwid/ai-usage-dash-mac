@@ -6,6 +6,7 @@ struct SettingsView: View {
 
     @State private var openAIKey: String = KeychainService.load(key: "openai_api_key") ?? ""
     @State private var showCursorSignIn = false
+    @State private var saveRouterHistory = RouterPreferences.saveHistory
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -67,6 +68,46 @@ struct SettingsView: View {
                 .padding(4)
             }
 
+            // AgentRouter
+            GroupBox {
+                Toggle(isOn: $saveRouterHistory) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Save AgentRouter history", systemImage: "point.3.connected.trianglepath.dotted")
+                            .font(.subheadline).fontWeight(.medium)
+                        Text("When enabled, Copy & Open saves prompts to ~/Library/Application Support/AIUsageDash/router_history.jsonl")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .toggleStyle(.switch)
+                .padding(4)
+            }
+
+            // Caveman
+            GroupBox {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Caveman \(store.cavemanStatus.state.displayName)",
+                              systemImage: store.cavemanStatus.state.systemImage)
+                            .font(.subheadline).fontWeight(.medium)
+                            .foregroundStyle(cavemanColor)
+                        Text(store.cavemanStatus.detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        ForEach(Array(store.cavemanStatus.detectedPaths.prefix(2)), id: \.self) { path in
+                            Text(shortPath(path))
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    Link("Install docs",
+                         destination: URL(string: "https://github.com/JuliusBrussee/caveman/blob/main/INSTALL.md")!)
+                        .font(.caption)
+                }
+                .padding(4)
+            }
+
             Spacer()
 
             HStack {
@@ -79,7 +120,7 @@ struct SettingsView: View {
             }
         }
         .padding(24)
-        .frame(width: 440, height: 380)
+        .frame(width: 440, height: 540)
     }
 
     private var hookInstalled: Bool {
@@ -89,12 +130,30 @@ struct SettingsView: View {
         )
     }
 
+    private var cavemanColor: Color {
+        switch store.cavemanStatus.state {
+        case .active: .green
+        case .globalInstalled: .blue
+        case .projectSkills: .orange
+        case .missing: .secondary
+        }
+    }
+
+    private func shortPath(_ path: String) -> String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        if path.hasPrefix(home) {
+            return "~" + path.dropFirst(home.count)
+        }
+        return path
+    }
+
     private func save() {
         if openAIKey.isEmpty {
             KeychainService.delete(key: "openai_api_key")
         } else {
             KeychainService.save(key: "openai_api_key", value: openAIKey)
         }
+        RouterPreferences.saveHistory = saveRouterHistory
         Task { await store.refresh() }
         dismiss()
     }

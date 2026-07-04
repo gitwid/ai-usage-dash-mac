@@ -3,6 +3,7 @@ import SwiftUI
 struct MenuBarView: View {
     @EnvironmentObject var store: UsageStore
     @Environment(\.openSettings) var openSettings
+    @Environment(\.openWindow) var openWindow
 
     var body: some View {
         VStack(spacing: 0) {
@@ -15,7 +16,10 @@ struct MenuBarView: View {
             footer
         }
         .frame(width: 380)
-        .task { await store.refresh() }
+        .task {
+            guard !UsageStore.isUnitTesting else { return }
+            await store.refresh()
+        }
     }
 
     private var header: some View {
@@ -34,6 +38,16 @@ struct MenuBarView: View {
             }
             Button {
                 NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "agent-router")
+            } label: {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .imageScale(.medium)
+            }
+            .buttonStyle(.plain)
+            .help("Open AgentRouter")
+            cavemanBadge
+            Button {
+                NSApp.activate(ignoringOtherApps: true)
                 openSettings()
             } label: {
                 Image(systemName: "gear").imageScale(.medium)
@@ -42,6 +56,15 @@ struct MenuBarView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    private var cavemanBadge: some View {
+        Label(store.cavemanStatus.state.displayName,
+              systemImage: store.cavemanStatus.state.systemImage)
+            .labelStyle(.iconOnly)
+            .imageScale(.small)
+            .foregroundStyle(cavemanColor)
+            .help(cavemanHelp)
     }
 
     private var cards: some View {
@@ -83,5 +106,22 @@ struct MenuBarView: View {
 
     private var monthLabel: String {
         Date().formatted(.dateTime.month(.wide))
+    }
+
+    private var cavemanColor: Color {
+        switch store.cavemanStatus.state {
+        case .active: .green
+        case .globalInstalled: .blue
+        case .projectSkills: .orange
+        case .missing: .secondary
+        }
+    }
+
+    private var cavemanHelp: String {
+        let paths = store.cavemanStatus.detectedPaths.prefix(3).joined(separator: "\n")
+        if paths.isEmpty {
+            return store.cavemanStatus.detail
+        }
+        return "\(store.cavemanStatus.detail)\n\(paths)"
     }
 }

@@ -3,9 +3,16 @@ import Foundation
 actor HistoryIndexService {
     private let projectsURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".claude/projects")
+    private let routerHistoryStore: RouterHistoryStore
+
+    init(routerHistoryStore: RouterHistoryStore = RouterHistoryStore()) {
+        self.routerHistoryStore = routerHistoryStore
+    }
 
     func fetchIndex(limit: Int = 12, cursorSamples: [MetricSample] = []) async -> HistoryIndex {
+        let routerRecords = await routerHistoryStore.loadRecords(limit: 20)
         var records: [ConversationRecord] = cursorRecords(from: cursorSamples)
+        records.append(contentsOf: Self.routerConversationRecords(from: routerRecords))
         var claudeError: String?
 
         if FileManager.default.fileExists(atPath: projectsURL.path) {
@@ -80,6 +87,43 @@ actor HistoryIndexService {
 
     private nonisolated func shortID(_ id: String) -> String {
         String(id.prefix(8))
+    }
+
+    private nonisolated static func routerConversationRecords(
+        from records: [RouterHistoryRecord]
+    ) -> [ConversationRecord] {
+        records.map { record in
+            let selectedPrompt = record.selectedVariant == .caveman
+                ? (record.cavemanPrompt ?? record.originalPrompt)
+                : record.originalPrompt
+            let title = compact(record.originalPrompt, limit: 58)
+            let summary = "\(record.selectedAgent.displayName) for \(record.category.displayName.lowercased()) · \(record.rawTokenEstimate.formatted()) → \(record.cavemanTokenEstimate.formatted()) tokens"
+            let snippet = compact(selectedPrompt, limit: 120)
+            let indexedText = [
+                title,
+                summary,
+                snippet,
+                record.originalPrompt,
+                record.cavemanPrompt ?? "",
+                record.selectedAgent.displayName,
+                record.category.displayName,
+            ]
+            .joined(separator: " ")
+            .lowercased()
+
+            return ConversationRecord(
+                id: "router-\(record.id.uuidString)",
+                source: .agentRouter,
+                title: title.isEmpty ? "AgentRouter prompt" : title,
+                summary: summary,
+                snippet: snippet,
+                projectPath: nil,
+                launchURL: nil,
+                messageCount: 1,
+                updatedAt: record.createdAt,
+                indexedText: indexedText
+            )
+        }
     }
 
     private nonisolated static func transcriptFileURLs(in directory: URL) -> [URL] {

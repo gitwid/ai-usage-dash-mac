@@ -8,12 +8,16 @@ It currently tracks:
 - OpenAI API usage from the legacy per-day usage endpoint.
 - Cursor usage by signing in through an embedded `WKWebView` and reading the dashboard usage table.
 - Recent Claude Code conversation history from local `~/.claude/projects/**/*.jsonl` transcripts, with a small searchable fold-out and browser-friendly HTML previews.
+- AgentRouter prompt analysis for choosing between Codex, Claude Code, Cursor, and ChatGPT before launching work.
 
 ## Notes
 
 - The app stores the OpenAI API key in Keychain.
 - Cursor requires signing in once from Settings so the app's persistent web view can read the usage dashboard.
 - Claude Code history and usage are read locally from your machine; no transcript data is uploaded by the app.
+- AgentRouter analyses are local-only and are saved to `~/Library/Application Support/AIUsageDash/router_history.jsonl` after using Copy & Open (disable in Settings).
+- AgentRouter uses detect-only Caveman previews: compression appears only when Caveman is active and its installed compress script is available.
+- Run unit tests with `xcodebuild -scheme AIUsageDash -only-testing:AIUsageDashTests test`.
 - The app sandbox is disabled so it can read local Claude files and use shared web view session state.
 
 ## Requirements

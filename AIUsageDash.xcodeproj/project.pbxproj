@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		A1B2C3DB2FBCFC4700386B7F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 56751EE52FBCFC4700386B7E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 56751EEC2FBCFC4700386B7E;
+			remoteInfo = AIUsageDash;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		56751EED2FBCFC4700386B7E /* AIUsageDash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AIUsageDash.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D52FBCFC4700386B7F /* AIUsageDashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AIUsageDashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = AIUsageDash;
 			sourceTree = "<group>";
 		};
+		A1B2C3D42FBCFC4700386B7F /* AIUsageDashTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AIUsageDashTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		56751EEA2FBCFC4700386B7E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D82FBCFC4700386B7F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				56751EEF2FBCFC4700386B7E /* AIUsageDash */,
+				A1B2C3D42FBCFC4700386B7F /* AIUsageDashTests */,
 				56751EEE2FBCFC4700386B7E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				56751EED2FBCFC4700386B7E /* AIUsageDash.app */,
+				A1B2C3D52FBCFC4700386B7F /* AIUsageDashTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 56751EED2FBCFC4700386B7E /* AIUsageDash.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A1B2C3D62FBCFC4700386B7F /* AIUsageDashTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3DA2FBCFC4700386B7F /* Build configuration list for PBXNativeTarget "AIUsageDashTests" */;
+			buildPhases = (
+				A1B2C3D72FBCFC4700386B7F /* Sources */,
+				A1B2C3D82FBCFC4700386B7F /* Frameworks */,
+				A1B2C3D92FBCFC4700386B7F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1B2C3DC2FBCFC4700386B7F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D42FBCFC4700386B7F /* AIUsageDashTests */,
+			);
+			name = AIUsageDashTests;
+			packageProductDependencies = (
+			);
+			productName = AIUsageDashTests;
+			productReference = A1B2C3D52FBCFC4700386B7F /* AIUsageDashTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					56751EEC2FBCFC4700386B7E = {
 						CreatedOnToolsVersion = 26.5;
+					};
+					A1B2C3D62FBCFC4700386B7F = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 56751EEC2FBCFC4700386B7E;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				56751EEC2FBCFC4700386B7E /* AIUsageDash */,
+				A1B2C3D62FBCFC4700386B7F /* AIUsageDashTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		56751EEB2FBCFC4700386B7E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D92FBCFC4700386B7F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D72FBCFC4700386B7F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1B2C3DC2FBCFC4700386B7F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 56751EEC2FBCFC4700386B7E /* AIUsageDash */;
+			targetProxy = A1B2C3DB2FBCFC4700386B7F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		56751EF62FBCFC4900386B7E /* Debug */ = {
@@ -310,6 +385,46 @@
 			};
 			name = Release;
 		};
+		A1B2C3DD2FBCFC4700386B7F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8T4P657A33;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.noetic-poc.aiusagedash.AIUsageDashTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AIUsageDash.app/Contents/MacOS/AIUsageDash";
+			};
+			name = Debug;
+		};
+		A1B2C3DE2FBCFC4700386B7F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8T4P657A33;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.noetic-poc.aiusagedash.AIUsageDashTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AIUsageDash.app/Contents/MacOS/AIUsageDash";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -327,6 +442,15 @@
 			buildConfigurations = (
 				56751EF92FBCFC4900386B7E /* Debug */,
 				56751EFA2FBCFC4900386B7E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3DA2FBCFC4700386B7F /* Build configuration list for PBXNativeTarget "AIUsageDashTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3DD2FBCFC4700386B7F /* Debug */,
+				A1B2C3DE2FBCFC4700386B7F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

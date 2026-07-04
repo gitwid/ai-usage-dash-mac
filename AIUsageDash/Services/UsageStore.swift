@@ -7,6 +7,7 @@ final class UsageStore: ObservableObject {
     @Published var openai: ProviderSummary = .placeholder(.openai)
     @Published var cursor: CursorSummary   = .empty
     @Published var history: HistoryIndex   = .empty
+    @Published var cavemanStatus: CavemanStatus = .missing
     @Published var isRefreshing = false
     @Published var lastRefreshed: Date?
 
@@ -16,9 +17,28 @@ final class UsageStore: ObservableObject {
     private let cursorContextService  = CursorContextService()
     private let historyService        = HistoryIndexService()
     private let metricSampleStore     = MetricSampleStore()
+    private let cavemanService        = CavemanService()
+
+    static let unitTestingDefaultsKey = "AIUsageDashUnitTesting"
+
+    static var isUnitTesting: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || UserDefaults.standard.bool(forKey: unitTestingDefaultsKey)
+    }
+
+    var usageSnapshot: UsageSnapshot {
+        UsageSnapshot(
+            claudeError: claude.error,
+            cursorError: cursor.error,
+            cursorIncludedFraction: cursor.includedFraction,
+            cavemanStatus: cavemanStatus
+        )
+    }
 
     func refresh() async {
+        guard !Self.isUnitTesting else { return }
         isRefreshing = true
+        cavemanStatus = cavemanService.status()
 
         // Key loaded here on @MainActor, passed into the actor
         let openAIKey = KeychainService.load(key: "openai_api_key") ?? ""
@@ -40,5 +60,12 @@ final class UsageStore: ObservableObject {
 
         lastRefreshed = Date()
         isRefreshing = false
+    }
+
+    /// Reload history and Caveman status without re-scraping providers (used after AgentRouter copy).
+    func reloadHistoryOnly() async {
+        cavemanStatus = cavemanService.status()
+        let samples = await metricSampleStore.loadAll()
+        history = await historyService.fetchIndex(cursorSamples: samples)
     }
 }
